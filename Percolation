@@ -1,0 +1,102 @@
+import edu.princeton.cs.algs4.WeightedQuickUnionUF;
+
+
+public class Percolation {
+    // --> union find use this to find path that connects to the top and in percolates method
+    boolean[][] grid;
+    private int openSites;
+    WeightedQuickUnionUF wqu;
+    WeightedQuickUnionUF currDS;
+    private int currCell;
+    private int virtualTop;
+    private int N;
+    private int virtualBottom;
+
+    public Percolation(int N) {
+        outOfBoundsHelper2(N);
+        this.N = N;
+        wqu = new WeightedQuickUnionUF(N * N + 2);
+        currDS = new WeightedQuickUnionUF(N * N + 2);
+        grid = new boolean[N][N];
+        openSites = 0;
+        virtualTop = xyto1D(N, 0);
+        virtualBottom = xyto1D(N, 1);
+        currCell = xyto1D(0, 0);
+    }
+
+    public void open(int row, int col) {
+        outOfBoundsHelper(row, col);
+        currCell = xyto1D(row, col);
+        if (!isOpen(row, col)) { // if cell not open
+            grid[row][col] = true; // flip cell to open
+
+            if (row == 0) { // if the cell is in the top row
+                wqu.union(virtualTop, currCell); // union cell to the virtualTop
+                currDS.union(virtualTop, currCell);
+            }
+            if (row == N - 1) {
+                wqu.union(virtualBottom, currCell);
+            }
+
+            unionHelper(row, col, wqu);
+            unionHelper(row, col, currDS);
+
+            openSites += 1; // increment number of open sites
+        }
+    }
+
+    public boolean isOpen(int row, int col) { // return boolean value at that location
+        outOfBoundsHelper(row, col);
+        return grid[row][col];
+    }
+
+    public boolean isFull(int row, int col) {
+        outOfBoundsHelper(row, col);
+        currCell = xyto1D(row, col);
+
+        return isOpen(row, col) && currDS.connected(virtualTop, currCell);
+    }
+
+    public int numberOfOpenSites() {
+        return openSites;
+    }
+
+    public boolean percolates() {
+        return wqu.connected(virtualTop, virtualBottom);
+    }
+
+    public void outOfBoundsHelper(int row, int col) {
+        if (row < 0 || col < 0 || row > N || col > N) {
+            throw new java.lang.IndexOutOfBoundsException();
+        }
+    }
+
+    public void outOfBoundsHelper2(int x) {
+        if (x <= 0) {
+            throw new java.lang.IllegalArgumentException();
+        }
+    }
+
+    public int xyto1D(int row, int col) {
+        int val = (row * N) + col;
+        return val;
+    }
+
+    public void unionHelper(int row, int col, WeightedQuickUnionUF obj) {
+        outOfBoundsHelper2(N);
+        currCell = xyto1D(row, col);
+
+        if (row > 0 && isOpen(row - 1, col)) { // union top
+            obj.union(currCell, xyto1D(row - 1, col));
+        }
+        if (row < N - 1 && isOpen(row + 1, col)) { // union bottom
+            obj.union(currCell, xyto1D(row + 1, col));
+        }
+        if (col > 0 && isOpen(row, col - 1)) { // union left
+            obj.union(currCell, xyto1D(row, col - 1));
+        }
+        if (col < N - 1 && isOpen(row, col + 1)) { // union right
+            obj.union(currCell, xyto1D(row, col + 1));
+        }
+    }
+}
